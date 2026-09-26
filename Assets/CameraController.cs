@@ -1,4 +1,5 @@
 
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -23,7 +24,28 @@ public class CameraOrbit : MonoBehaviour
 
     private float _yaw = 0f;
     private float _pitch = 20f;
+    private Vector3 ResolveCollision(Vector3 from, Vector3 desired)
+    {
+        Vector3 direction = desired - from;
+        float desiredDistance = direction.magnitude;
 
+        // SphereCast from pivot toward desired camera position
+        if (Physics.SphereCast(
+                from,
+                collisionRadius,
+                direction.normalized,
+                out RaycastHit hit,
+                desiredDistance,
+                collisionLayers))
+        {
+            Debug.Log("poop");
+            // Pull camera in to just in front of the hit surface
+            float safeDistance = Mathf.Min(hit.distance - collisionPadding, 0f);
+            return from + direction.normalized * safeDistance;
+        }
+
+        return desired;
+    }
     private void Start()
     {
         Vector3 dir = transform.position - target.position;
@@ -53,25 +75,5 @@ public class CameraOrbit : MonoBehaviour
         transform.LookAt(target.position + Vector3.up * heightOffset * 0.5f);
     }
 
-    private Vector3 ResolveCollision(Vector3 from, Vector3 desired)
-    {
-        Vector3 direction = desired - from;
-        float desiredDistance = direction.magnitude;
 
-        // SphereCast from pivot toward desired camera position
-        if (Physics.SphereCast(
-                from,
-                collisionRadius,
-                direction.normalized,
-                out RaycastHit hit,
-                desiredDistance,
-                collisionLayers))
-        {
-            // Pull camera in to just in front of the hit surface
-            float safeDistance = Mathf.Max(hit.distance - collisionPadding, 0f);
-            return from + direction.normalized * safeDistance;
-        }
-
-        return desired;
-    }
 }
